@@ -1,5 +1,5 @@
 ---
-source: tui/src/history_cell.rs
+source: tui/src/history_cell/tests.rs
 expression: rendered
 ---
 rich before:
@@ -7,7 +7,7 @@ rich before:
 › Please format this
   for copying
 
-• - first item
+● - first item
   - second item
   
   ┌──────┬───────┐
@@ -45,7 +45,7 @@ rich after:
 › Please format this
   for copying
 
-• - first item
+● - first item
   - second item
   
   ┌──────┬───────┐
