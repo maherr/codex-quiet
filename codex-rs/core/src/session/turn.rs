@@ -587,6 +587,9 @@ async fn track_turn_resolved_config_analytics(
         let mut state = sess.state.lock().await;
         state.take_next_turn_is_first()
     };
+    let thread_goal_status = sess
+        .thread_goal_status_at_turn_start(&turn_context.sub_id)
+        .await;
     sess.services
         .analytics_events_client
         .track_turn_resolved_config(TurnResolvedConfigFact {
@@ -622,6 +625,7 @@ async fn track_turn_resolved_config_analytics(
             approvals_reviewer: turn_context.config.approvals_reviewer,
             sandbox_network_access: turn_context.network_sandbox_policy().is_enabled(),
             collaboration_mode: turn_context.collaboration_mode.mode,
+            thread_goal_status,
             personality: turn_context.personality,
             is_first_turn,
         });

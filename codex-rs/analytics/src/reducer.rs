@@ -118,6 +118,7 @@ use codex_protocol::config_types::ReasoningSummary;
 use codex_protocol::models::PermissionProfile;
 use codex_protocol::protocol::SessionSource;
 use codex_protocol::protocol::SkillScope;
+use codex_protocol::protocol::ThreadGoalStatus;
 use codex_protocol::protocol::ThreadSource;
 use codex_protocol::protocol::TokenUsage;
 use codex_protocol::request_permissions::PermissionGrantScope as CorePermissionGrantScope;
@@ -2451,6 +2452,7 @@ fn codex_turn_event_params(
         approvals_reviewer,
         sandbox_network_access,
         collaboration_mode,
+        thread_goal_status,
         personality,
         is_first_turn,
     } = resolved_config;
@@ -2482,6 +2484,7 @@ fn codex_turn_event_params(
         approvals_reviewer: approvals_reviewer.to_string(),
         sandbox_network_access,
         collaboration_mode: Some(collaboration_mode_mode(collaboration_mode)),
+        thread_goal_status: thread_goal_status.map(thread_goal_status_mode),
         personality: personality_mode(personality),
         num_input_images,
         is_first_turn,
@@ -2545,6 +2548,17 @@ fn collaboration_mode_mode(mode: ModeKind) -> &'static str {
     match mode {
         ModeKind::Plan => "plan",
         ModeKind::Default | ModeKind::PairProgramming | ModeKind::Execute => "default",
+    }
+}
+
+fn thread_goal_status_mode(status: ThreadGoalStatus) -> &'static str {
+    match status {
+        ThreadGoalStatus::Active => "active",
+        ThreadGoalStatus::Paused => "paused",
+        ThreadGoalStatus::Blocked => "blocked",
+        ThreadGoalStatus::UsageLimited => "usage_limited",
+        ThreadGoalStatus::BudgetLimited => "budget_limited",
+        ThreadGoalStatus::Complete => "complete",
     }
 }
 

@@ -140,6 +140,7 @@ use codex_protocol::protocol::HookRunStatus;
 use codex_protocol::protocol::HookSource;
 use codex_protocol::protocol::SessionSource;
 use codex_protocol::protocol::SubAgentSource;
+use codex_protocol::protocol::ThreadGoalStatus;
 use codex_protocol::protocol::ThreadSource;
 use codex_protocol::protocol::TokenUsage;
 use codex_protocol::request_permissions::PermissionGrantScope as CorePermissionGrantScope;
@@ -375,6 +376,7 @@ fn sample_turn_resolved_config(thread_id: &str, turn_id: &str) -> TurnResolvedCo
         approvals_reviewer: ApprovalsReviewer::AutoReview,
         sandbox_network_access: true,
         collaboration_mode: ModeKind::Plan,
+        thread_goal_status: None,
         personality: None,
         is_first_turn: true,
     }
@@ -3233,6 +3235,7 @@ fn turn_event_serializes_expected_shape() {
             approvals_reviewer: "auto_review".to_string(),
             sandbox_network_access: true,
             collaboration_mode: Some("plan"),
+            thread_goal_status: None,
             personality: Some("pragmatic".to_string()),
             num_input_images: 2,
             is_first_turn: true,
@@ -3295,6 +3298,7 @@ fn turn_event_serializes_expected_shape() {
                 "approvals_reviewer": "auto_review",
                 "sandbox_network_access": true,
                 "collaboration_mode": "plan",
+                "thread_goal_status": null,
                 "personality": "pragmatic",
                 "num_input_images": 2,
                 "is_first_turn": true,
@@ -3566,11 +3570,21 @@ async fn turn_lifecycle_emits_turn_event() {
         &mut reducer,
         &mut out,
         /*include_initialize*/ true,
-        /*include_resolved_config*/ true,
+        /*include_resolved_config*/ false,
         /*include_started*/ true,
         /*include_token_usage*/ true,
     )
     .await;
+    let mut resolved_config = sample_turn_resolved_config("thread-2", "turn-2");
+    resolved_config.thread_goal_status = Some(ThreadGoalStatus::BudgetLimited);
+    reducer
+        .ingest(
+            AnalyticsFact::Custom(CustomAnalyticsFact::TurnResolvedConfig(Box::new(
+                resolved_config,
+            ))),
+            &mut out,
+        )
+        .await;
     reducer
         .ingest(
             AnalyticsFact::Notification(Box::new(sample_turn_completed_notification(
@@ -3638,6 +3652,10 @@ async fn turn_lifecycle_emits_turn_event() {
         json!(13)
     );
     assert_eq!(payload["event_params"]["total_tokens"], json!(321));
+    assert_eq!(
+        payload["event_params"]["thread_goal_status"],
+        json!("budget_limited")
+    );
 }
 
 #[tokio::test]

@@ -203,6 +203,7 @@ struct GoalTurnAccountingSnapshot {
     turn_id: String,
     last_accounted_token_usage: TokenUsage,
     active_goal_id: Option<String>,
+    status_at_turn_start: Option<codex_state::ThreadGoalStatus>,
 }
 
 impl GoalRuntimeState {
@@ -229,6 +230,7 @@ impl GoalTurnAccountingSnapshot {
             turn_id: turn_id.into(),
             last_accounted_token_usage: token_usage,
             active_goal_id: None,
+            status_at_turn_start: None,
         }
     }
 
@@ -839,6 +841,21 @@ impl Session {
             .map(|task| Arc::clone(&task.turn_context))
     }
 
+    pub(crate) async fn thread_goal_status_at_turn_start(
+        &self,
+        turn_id: &str,
+    ) -> Option<ThreadGoalStatus> {
+        self.goal_runtime
+            .accounting
+            .lock()
+            .await
+            .turn
+            .as_ref()
+            .filter(|turn| turn.turn_id == turn_id)
+            .and_then(|turn| turn.status_at_turn_start)
+            .map(protocol_goal_status_from_state)
+    }
+
     async fn mark_thread_goal_turn_started(
         &self,
         turn_context: &TurnContext,
@@ -869,22 +886,29 @@ impl Session {
             .get_thread_goal(self.conversation_id)
             .await
         {
-            Ok(Some(goal))
-                if matches!(
-                    goal.status,
+            Ok(Some(goal)) => {
+                let status = goal.status;
+                let counts_usage = matches!(
+                    status,
                     codex_state::ThreadGoalStatus::Active
                         | codex_state::ThreadGoalStatus::BudgetLimited
-                ) =>
-            {
+                );
                 let mut accounting = self.goal_runtime.accounting.lock().await;
                 if let Some(turn) = accounting.turn.as_mut()
                     && turn.turn_id == turn_context.sub_id
                 {
-                    turn.mark_active_goal(goal.goal_id.clone());
+                    turn.status_at_turn_start = Some(status);
+                    if counts_usage {
+                        turn.mark_active_goal(goal.goal_id.clone());
+                    }
                 }
-                accounting.wall_clock.mark_active_goal(goal.goal_id);
+                if counts_usage {
+                    accounting.wall_clock.mark_active_goal(goal.goal_id);
+                } else {
+                    accounting.wall_clock.clear_active_goal();
+                }
             }
-            Ok(Some(_)) | Ok(None) => {
+            Ok(None) => {
                 self.goal_runtime
                     .accounting
                     .lock()

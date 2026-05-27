@@ -8764,6 +8764,10 @@ async fn budget_limited_accounting_steers_active_turn_without_aborting() -> anyh
         token_usage: TokenUsage::default(),
     })
     .await?;
+    assert_eq!(
+        Some(ThreadGoalStatus::Active),
+        sess.thread_goal_status_at_turn_start(&tc.sub_id).await
+    );
     sess.spawn_task(
         Arc::clone(&tc),
         Vec::new(),
@@ -8849,6 +8853,33 @@ async fn budget_limited_accounting_steers_active_turn_without_aborting() -> anyh
     assert_eq!(40, goal.tokens_used);
 
     sess.abort_all_tasks(TurnAbortReason::Interrupted).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn stopped_goal_status_is_retained_at_turn_start() -> anyhow::Result<()> {
+    let (sess, tc, _rx, _codex_home) = make_goal_session_and_context_with_rx().await;
+    sess.set_thread_goal(
+        tc.as_ref(),
+        SetGoalRequest {
+            objective: Some("Keep improving the benchmark".to_string()),
+            status: Some(ThreadGoalStatus::Blocked),
+            token_budget: None,
+        },
+    )
+    .await?;
+
+    sess.goal_runtime_apply(GoalRuntimeEvent::TurnStarted {
+        turn_context: tc.as_ref(),
+        token_usage: TokenUsage::default(),
+    })
+    .await?;
+
+    assert_eq!(
+        Some(ThreadGoalStatus::Blocked),
+        sess.thread_goal_status_at_turn_start(&tc.sub_id).await
+    );
 
     Ok(())
 }

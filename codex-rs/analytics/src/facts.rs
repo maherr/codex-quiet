@@ -24,6 +24,7 @@ use codex_protocol::protocol::HookSource;
 use codex_protocol::protocol::SessionSource;
 use codex_protocol::protocol::SkillScope;
 use codex_protocol::protocol::SubAgentSource;
+use codex_protocol::protocol::ThreadGoalStatus;
 use codex_protocol::protocol::TokenUsage;
 use codex_protocol::request_permissions::RequestPermissionsResponse;
 use serde::Serialize;
@@ -80,6 +81,7 @@ pub struct TurnResolvedConfigFact {
     pub approvals_reviewer: ApprovalsReviewer,
     pub sandbox_network_access: bool,
     pub collaboration_mode: ModeKind,
+    pub thread_goal_status: Option<ThreadGoalStatus>,
     pub personality: Option<Personality>,
     pub is_first_turn: bool,
 }
