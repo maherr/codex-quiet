@@ -262,11 +262,9 @@ impl App {
             let width = self
                 .chat_widget
                 .history_wrap_width(tui.terminal.last_known_screen_size.width);
-            for cell in &self.transcript_cells {
-                tui.insert_history_lines_with_wrap_policy(
-                    cell.display_lines_for_mode(width, self.chat_widget.history_render_mode()),
-                    self.history_line_wrap_policy(),
-                );
+            let lines = self.render_transcript_lines_for_reflow(width).lines;
+            if !lines.is_empty() {
+                tui.insert_history_lines_with_wrap_policy(lines, self.history_line_wrap_policy());
             }
         }
     }
